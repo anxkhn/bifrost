@@ -61,6 +61,7 @@ jobs:
     needs: ui
     runs-on: ${{ matrix.runner }}
     strategy:
+      fail-fast: false
       matrix:
         include:
           - { name: linux-amd64, runner: ubuntu-24.04 }
@@ -122,6 +123,7 @@ jobs:
       contents: read
       packages: write
     strategy:
+      fail-fast: false
       matrix:
         include:
           - { arch: amd64, runner: ubuntu-24.04 }
