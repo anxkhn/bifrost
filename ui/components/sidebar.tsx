@@ -16,7 +16,6 @@ import {
 	useSidebar,
 } from "@/components/ui/sidebar";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { useIdleReady } from "@/hooks/useIdleReady";
 import { HIDDEN_UNTIL_NAV_COOKIE, REMIND_LATER_COOKIE, useOnboardingChecklist } from "@/hooks/useOnboardingChecklist";
 import { useWebSocket } from "@/hooks/useWebSocket";
 import { IS_ENTERPRISE } from "@/lib/constants/config";
@@ -413,7 +412,6 @@ export default function AppSidebar() {
 	const navigate = useCallback((url: string) => tsNavigate({ to: url as string }), [tsNavigate]);
 	const { state: sidebarState, isMobile, toggleSidebar } = useSidebar();
 	const [mounted, setMounted] = useState(false);
-	const idleReady = useIdleReady();
 	const [expandedItems, setExpandedItems] = useState<Set<string>>(new Set());
 	const [searchQuery, setSearchQuery] = useState("");
 	const [focusedIndex, setFocusedIndex] = useState(-1);
@@ -427,7 +425,7 @@ export default function AppSidebar() {
 	const isProductionSetupDismissed = !!cookies[PRODUCTION_SETUP_DISMISSED_COOKIE];
 	const isOnboardingCardDismissed = !!cookies[ONBOARDING_CARD_DISMISSED_COOKIE];
 	const { data: latestRelease } = useGetLatestReleaseQuery(undefined, {
-		skip: IS_ENTERPRISE || !idleReady, // Defer public release check until idle (OSS only)
+		skip: true, // It announces Bifrost's releases, and this fork has its own.
 	});
 	const { data: coreConfig } = useGetCoreConfigQuery({});
 	// OSS setup lock: true while dashboard auth is not configured, so management APIs

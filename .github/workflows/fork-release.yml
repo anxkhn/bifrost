@@ -1,0 +1,190 @@
+# Builds the files of a release in public. It only runs when someone starts it by hand.
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version without v, for example 2.9.2-community.1"
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+
+env:
+  VERSION: ${{ inputs.version }}
+  IMAGE: ghcr.io/${{ github.repository }}
+
+jobs:
+  audit:
+    name: Compare with Bifrost
+    if: github.ref == 'refs/heads/community'
+    runs-on: ubuntu-24.04
+    outputs:
+      base: ${{ steps.compare.outputs.base }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          filter: blob:none
+          persist-credentials: false
+      - run: |
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+-community\.[0-9]+$ ]] || { echo "Use a version like 2.9.2-community.1"; exit 1; }
+      - id: compare
+        run: fork/audit.sh
+      - run: python3 fork/check.py
+
+  ui:
+    name: Dashboard
+    needs: audit
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+      - run: npm ci --no-audit --no-fund && npx vite build && npx tsc --noEmit
+        working-directory: ui
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ui
+          path: ui/out
+          if-no-files-found: error
+
+  program:
+    name: ${{ matrix.name }}
+    needs: ui
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      matrix:
+        include:
+          - { name: linux-amd64, runner: ubuntu-24.04 }
+          - { name: linux-arm64, runner: ubuntu-24.04-arm }
+          - { name: macos-arm64, runner: macos-15 }
+          - { name: macos-amd64, runner: macos-15-intel }
+          - { name: windows-amd64, runner: windows-2025 }
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: transports/go.mod
+          cache: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ui
+          path: transports/bifrost-http/ui
+      - name: Build
+        env:
+          CGO_ENABLED: "1"
+        run: |
+          go work init ./core ./framework ./transports
+          for dir in ./plugins/*/; do if [ -f "$dir/go.mod" ]; then go work use "$dir"; fi; done
+          tags=sqlite_static static="" file=bifrost-http
+          case "$RUNNER_OS" in
+            Linux) tags=netgo,osusergo,sqlite_static static="-extldflags '-static'" ;;
+            Windows) static="-extldflags '-static'" file=bifrost-http.exe ;;
+          esac
+          mkdir -p dist
+          (cd transports/bifrost-http && go build -trimpath -tags "$tags" \
+            -ldflags "-s -w -buildid= -X main.Version=v$VERSION $static" -o "../../dist/$file" .)
+          echo "FILE=$file" >> "$GITHUB_ENV"
+          ls -l dist
+      - name: Start it and look at it
+        run: fork/smoke.sh "dist/$FILE" "v$VERSION"
+      - name: Pack
+        run: |
+          name="bifrost-community-v$VERSION-${{ matrix.name }}"
+          mkdir -p "out/$name" && cp "dist/$FILE" LICENSE THIRD_PARTY_NOTICES.md "out/$name/"
+          cd out
+          if [ "$RUNNER_OS" = Windows ]; then 7z a -bso0 "$name.zip" "$name"; else tar -czf "$name.tar.gz" "$name"; fi
+          rm -rf "${name:?}"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: program-${{ matrix.name }}
+          path: out/*
+          if-no-files-found: error
+
+  image:
+    name: Docker ${{ matrix.arch }}
+    needs: audit
+    runs-on: ${{ matrix.runner }}
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      matrix:
+        include:
+          - { arch: amd64, runner: ubuntu-24.04 }
+          - { arch: arm64, runner: ubuntu-24.04-arm }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: |
+          docker build -f transports/Dockerfile.local --build-arg VERSION="$VERSION" \
+            --label org.opencontainers.image.source="https://github.com/$GITHUB_REPOSITORY" \
+            --label org.opencontainers.image.revision="$GITHUB_SHA" \
+            --label org.opencontainers.image.version="$VERSION" \
+            --label org.opencontainers.image.licenses=Apache-2.0 \
+            --label org.opencontainers.image.description="Unofficial fork of Bifrost without the paid pages" \
+            -t "$IMAGE:$VERSION-${{ matrix.arch }}" .
+      - run: fork/smoke.sh "docker:$IMAGE:$VERSION-${{ matrix.arch }}" "v$VERSION"
+      - env:
+          TOKEN: ${{ github.token }}
+        run: |
+          echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker push -q "$IMAGE:$VERSION-${{ matrix.arch }}"
+
+  release:
+    name: Publish
+    needs: [audit, program, image]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      packages: write
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: program-*
+          path: out
+          merge-multiple: true
+      - run: cd out && sha256sum bifrost-community-* | tee SHA256SUMS
+      - name: Join the images
+        id: image
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker buildx imagetools create -t "$IMAGE:$VERSION" -t "$IMAGE:latest" "$IMAGE:$VERSION-amd64" "$IMAGE:$VERSION-arm64"
+          echo "digest=$(docker buildx imagetools inspect "$IMAGE:$VERSION" --format '{{.Manifest.Digest}}')" >> "$GITHUB_OUTPUT"
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: out/*
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-name: ${{ env.IMAGE }}
+          subject-digest: ${{ steps.image.outputs.digest }}
+          push-to-registry: true
+      - name: Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BASE: ${{ needs.audit.outputs.base }}
+          DIGEST: ${{ steps.image.outputs.digest }}
+        run: |
+          fork/notes.sh > notes.md
+          gh release create "v$VERSION" out/* --target "$GITHUB_SHA" --title "v$VERSION" --notes-file notes.md --latest
