@@ -968,5 +968,11 @@ export function useNavItems(): NavItem[] {
 		],
 	);
 
-	return items;
+	return useMemo(
+		() =>
+			items
+				.filter((item: NavItem) => !item.enterpriseOnly)
+				.map((item: NavItem) => (item.subItems ? { ...item, subItems: item.subItems.filter((sub) => !sub.enterpriseOnly) } : item)),
+		[items],
+	);
 }

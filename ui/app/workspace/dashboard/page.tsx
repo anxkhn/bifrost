@@ -692,15 +692,6 @@ export default function DashboardPage() {
 									</TabsTrigger>
 									<TabsTrigger
 										className="shrink-0"
-										value="user-rankings"
-										data-testid="dashboard-tab-user-rankings"
-										onMouseEnter={() => void loadDimensionRankingsTabView()}
-										onFocus={() => void loadDimensionRankingsTabView()}
-									>
-										{t("dashboard.tabs.userRankings")}
-									</TabsTrigger>
-									<TabsTrigger
-										className="shrink-0"
 										value="virtual-key-rankings"
 										data-testid="dashboard-tab-virtual-key-rankings"
 										onMouseEnter={() => void loadDimensionRankingsTabView()}
@@ -716,24 +707,6 @@ export default function DashboardPage() {
 										onFocus={() => void loadDimensionRankingsTabView()}
 									>
 										{t("dashboard.tabs.customerRankings")}
-									</TabsTrigger>
-									<TabsTrigger
-										className="shrink-0"
-										value="bu-rankings"
-										data-testid="dashboard-tab-bu-rankings"
-										onMouseEnter={() => void loadDimensionRankingsTabView()}
-										onFocus={() => void loadDimensionRankingsTabView()}
-									>
-										{t("dashboard.tabs.buRankings")}
-									</TabsTrigger>
-									<TabsTrigger
-										className="shrink-0"
-										value="project-rankings"
-										data-testid="dashboard-tab-project-rankings"
-										onMouseEnter={() => void loadDimensionRankingsTabView()}
-										onFocus={() => void loadDimensionRankingsTabView()}
-									>
-										{t("dashboard.tabs.projectRankings")}
 									</TabsTrigger>
 									<TabsTrigger
 										value="app-rankings"

@@ -8,15 +8,10 @@ import { useTheme } from "next-themes";
 import { ArrowLeft } from "lucide-react";
 import { useQueryState } from "nuqs";
 import { useEffect, useMemo, useState } from "react";
-import BigQueryView from "./plugins/bigqueryView";
-import DatadogView from "./plugins/datadogView";
-import KafkaView from "./plugins/kafkaView";
 import MaximView from "./plugins/maximView";
 import NewrelicView from "./plugins/newRelicView";
 import OtelView from "./plugins/otelView";
 import PrometheusView from "./plugins/prometheusView";
-import PubSubView from "./plugins/pubsubView";
-import SplunkView from "./plugins/splunkView";
 import { useTranslation } from "react-i18next";
 import { withBasePath } from "@/lib/utils/basePath";
 
@@ -55,51 +50,6 @@ const supportedPlatformsList = (resolvedTheme: string): SupportedPlatform[] => [
 		id: "maxim",
 		name: "Maxim", // i18n-ignore: brand name
 		icon: <img alt="Maxim" src={withBasePath(`/maxim-logo${resolvedTheme === "dark" ? "-dark" : ""}.webp`)} width={19} height={19} />,
-	},
-	{
-		id: "datadog",
-		name: "Datadog", // i18n-ignore: brand name
-		icon: <img alt="Datadog" src={withBasePath("/images/datadog-logo.webp")} width={32} height={32} className="-ml-0.5" />,
-	},
-	{
-		id: "bigquery",
-		name: "BigQuery", // i18n-ignore: brand name
-		icon: <img alt="BigQuery" src={withBasePath("/images/bigquery-logo.svg")} width={21} height={21} className="-ml-0.5" />,
-	},
-	{
-		id: "kafka",
-		name: "Kafka", // i18n-ignore: brand name
-		icon: <img alt="Kafka" src={withBasePath("/images/kafka-logo.svg")} width={21} height={21} className="-ml-0.5" />,
-	},
-	{
-		id: "pubsub",
-		name: "Pub/Sub",
-		icon: <img alt="Pub/Sub" src={withBasePath("/images/pubsub-logo.svg")} width={21} height={21} className="-ml-0.5" />,
-	},
-	{
-		id: "splunk",
-		name: "Splunk",
-		icon: (
-			<img // i18n-ignore: brand name
-				alt="Splunk"
-				src={withBasePath(`/images/splunk-${resolvedTheme === "dark" ? "white" : "black"}.png`)}
-				width={21}
-				height={21}
-				className="-ml-0.5"
-			/>
-		),
-	},
-	{
-		id: "newrelic",
-		name: "New Relic",
-		icon: (
-			<svg viewBox="0 0 832.8 959.8" xmlns="http://www.w3.org/2000/svg" width="19" height="19">
-				<path d="M672.6 332.3l160.2-92.4v480L416.4 959.8V775.2l256.2-147.6z" fill="#00ac69" />
-				<path d="M416.4 184.6L160.2 332.3 0 239.9 416.4 0l416.4 239.9-160.2 92.4z" fill="#1ce783" />
-				<path d="M256.2 572.3L0 424.6V239.9l416.4 240v479.9l-160.2-92.2z" fill="#1d252c" />
-			</svg>
-		),
-		disabled: true,
 	},
 ];
 
@@ -213,11 +163,6 @@ export default function ObservabilityView() {
 				{selectedPluginId === "prometheus" && <PrometheusView />}
 				{selectedPluginId === "otel" && <OtelView />}
 				{selectedPluginId === "maxim" && <MaximView />}
-				{selectedPluginId === "kafka" && <KafkaView />}
-				{selectedPluginId === "datadog" && <DatadogView />}
-				{selectedPluginId === "bigquery" && <BigQueryView />}
-				{selectedPluginId === "pubsub" && <PubSubView />}
-				{selectedPluginId === "splunk" && <SplunkView />}
 				{selectedPluginId === "newrelic" && <NewrelicView />}
 			</div>
 		</div>

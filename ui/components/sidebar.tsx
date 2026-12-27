@@ -757,31 +757,6 @@ export default function AppSidebar() {
 				dismissible: true,
 			});
 		}
-		// Only show after mounted to ensure cookie is properly hydrated and avoid flash
-		if (!IS_ENTERPRISE && mounted && !isProductionSetupDismissed) {
-			cards.push({
-				id: "production-setup",
-				title: t("promo.productionSetup.title"),
-				description: (
-					<>
-						{t("promo.productionSetup.body")}
-						<br />
-						<br />
-						{t("promo.productionSetup.bookPrefix")}{" "}
-						<a
-							href="https://calendly.com/maximai/bifrost-demo?utm_source=bfd_sdbr"
-							target="_blank"
-							className="text-primary font-medium underline"
-							rel="noopener noreferrer"
-						>
-							{t("promo.productionSetup.here")}
-						</a>
-						.
-					</>
-				),
-				dismissible: true,
-			});
-		}
 		return cards;
 	}, [
 		setupRequired,

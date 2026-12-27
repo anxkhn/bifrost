@@ -24,7 +24,6 @@ const SKIPPED_ROUTES = new Set([
   '/workspace/mcp-sessions/auth',
   '/workspace/mcp-sessions/auth-failed',
   '/workspace/mcp-sessions/auth-success',
-  '/workspace/scim/oauth-discover-callback',
 ])
 
 function loadRoutes(): string[] {

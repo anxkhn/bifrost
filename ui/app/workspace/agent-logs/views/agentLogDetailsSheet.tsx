@@ -655,16 +655,6 @@ export function AgentLogDetailView({
 	const governanceLinks = (
 		[
 			[
-				t("labels.user"),
-				t("mcpLogs.detail.users"),
-				"/workspace/governance/users",
-				"selected_user",
-				displayLog.user_name,
-				displayLog.user_id,
-				undefined,
-				undefined,
-			],
-			[
 				t("labels.team"),
 				t("mcpLogs.detail.teams"),
 				"/workspace/governance/teams",
@@ -683,26 +673,6 @@ export function AgentLogDetailView({
 				displayLog.customer_id,
 				displayLog.customer_names,
 				displayLog.customer_ids,
-			],
-			[
-				t("labels.businessUnit"),
-				t("mcpLogs.detail.businessUnits"),
-				"/workspace/governance/business-units",
-				"selected_business_unit",
-				displayLog.business_unit_name,
-				displayLog.business_unit_id,
-				displayLog.business_unit_names,
-				displayLog.business_unit_ids,
-			],
-			[
-				t("labels.project"),
-				t("mcpLogs.detail.projects"),
-				"/workspace/governance/projects",
-				"selected_project",
-				displayLog.project_name,
-				displayLog.project_id,
-				undefined,
-				undefined,
 			],
 		] as const
 	)
